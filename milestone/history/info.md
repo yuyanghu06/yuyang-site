@@ -1,3 +1,5 @@
+`2026-11-04_17-10-37-publish-fetch-client-identity.md` records actual publicidentitypublication/HTTPverification and separate Fetch source acceptance.
+
 `2026-11-04_17-06-10-fetch-client-identity-preparation.md` records bounded public Fetch clientidentity preparation and actualsitebuild results.
 
 # Session history

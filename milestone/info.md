@@ -1,3 +1,5 @@
+Fetch identity JSON is published and verified at canonicalwww; current.md/newesthistory record direct200/JSON, unchangedhomepage and preserveddev checkout.
+
 Latest Fetch identity pass prepares one staticJSON on canonicalwww; productionbuild/JSONcheck pass and independentreview/publication remain. current.md/history record exactscope and preservation.
 
 # Milestone state

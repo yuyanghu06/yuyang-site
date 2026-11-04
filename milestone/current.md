@@ -1,5 +1,9 @@
 # Current Project Milestone
 
+## Fetch public identity — published November4
+
+https://www.yuyang-hu.org/oauth-client.json returns directHTTP200/application-json with exactFetchidentity and temporaryHTTP127callbackregistration. ProductionGitdeploymentdpl_DAaZAMoRvu9ZgAHc37R4xkbjGut1READY from sourcecommit6c99ed7; wwwhomepage200. One staticJSON plus necessarydocs published; no homepage/appcode/dependency/DNS/settings change. Defaultproductionbuild18pages/JSONcheck/source-review pass. Originaldirtydev remains preserved. Handoff: history/2026-11-04_17-10-37-publish-fetch-client-identity.md. Fetch-side one real callbackfeaturetest/two relevantregressions/nativebuild and finalindependentreview pass; realVercellogin untested. Earlierpreparation/pendingpublication paragraphs are historical.
+
 ## Fetch public identity — prepared November4
 
 Static public/oauth-client.json serves Fetch identity at canonicalwww URL with HTTP127callbackregistration. JSONcheck/defaultproductionbuild18pagesPASS in isolatedworktree fromproduction/mainaf22b2c; originaldirtydev preserved. Independentreview and authorizedmainpublication/publicHTTPcheck next. Handoff: history/2026-11-04_17-06-10-fetch-client-identity-preparation.md.

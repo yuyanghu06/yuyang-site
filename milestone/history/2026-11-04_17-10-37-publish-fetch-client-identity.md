@@ -1,0 +1,10 @@
+# Publish Fetch public client identity
+
+- Local timestamp / acting role / milestone: 2026-11-04T17:10:37.835489-05:00 / Orchestrator integrating independent review / Fetch identity hosting.
+- Requested scope: Host Fetch identity at the existing personal domain for testing; user selects temporary HTTP127 callback and later dedicateddomain.
+- Starting repository state: Isolatedproductionbranch basedaf22b2c; originaldirtydev checkout preserved. Candidate staticJSON/defaultproductionbuild18pages passed and independent evaluator accepted.
+- Work performed / changed files: Published scoped JSON/docs in commit6c99ed7fcbfba05f176cf3a924f43fd923bb4b06 to origin/main; Vercel Git integration deployed productiondpl_DAaZAMoRvu9ZgAHc37R4xkbjGut1READY. This pass records final evidence in current/notes/history only.
+- Decisions: Identity https://www.yuyang-hu.org/oauth-client.json returns directly; apex remains308towww. Registered callback http://127.0.0.1/oauth/provider/callback supports nativeephemeralport. Keep homepage,appsource,DNS,dependencies,settings andcredentials unchanged.
+- Checks and evidence: urllib no-redirect GET identity200/application-json, exactselecteddocument and client_id; wwwhomepage200 with existingYuyangtitle. gitdiff comparedproductionbaseline confirms no site src/package/lock/config changes. Fetch separatelypasses one real loopbackcallback featuretest, twoexistingregressions/nativebuild16.53s; finalindependentEvaluatorACCEPT. No realVercelaccountacceptance claimed.
+- Resulting state / acceptance: Public identity deployed and Fetch library configured. MainAPIHTTPS/certificate untouched; user should explicitlyQuit/reopenFetch signeddevelopment launcher before actualsign-inretry. Domainchanges later mayrequire freshclientauthorization.
+- Remaining work and handoff: No sitecodefix remains. This docs-only publicationrecord can be committed/pushed without repeatingthefullsitebuild; actualsite source is unchanged from passedbuild. Originaldevchanges preserved, no personalaccounttesting or Fetchlaunch.
