@@ -1,3 +1,5 @@
+`2026-11-04_17-06-10-fetch-client-identity-preparation.md` records bounded public Fetch clientidentity preparation and actualsitebuild results.
+
 # Session history
 
 This directory is an append-only project log. Meaningful sessions create one concise file named `YYYY-MM-DD_HH-MM-SS-short-description.md`.

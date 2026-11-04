@@ -1,0 +1,11 @@
+{
+  "client_id": "https://www.yuyang-hu.org/oauth-client.json",
+  "client_name": "Fetch",
+  "application_type": "native",
+  "token_endpoint_auth_method": "none",
+  "grant_types": ["authorization_code", "refresh_token"],
+  "response_types": ["code"],
+  "redirect_uris": [
+    "http://127.0.0.1/oauth/provider/callback"
+  ]
+}

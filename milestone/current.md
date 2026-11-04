@@ -1,5 +1,9 @@
 # Current Project Milestone
 
+## Fetch public identity — prepared November4
+
+Static public/oauth-client.json serves Fetch identity at canonicalwww URL with HTTP127callbackregistration. JSONcheck/defaultproductionbuild18pagesPASS in isolatedworktree fromproduction/mainaf22b2c; originaldirtydev preserved. Independentreview and authorizedmainpublication/publicHTTPcheck next. Handoff: history/2026-11-04_17-06-10-fetch-client-identity-preparation.md.
+
 ## Startup optimization publication (2026-10-22)
 
 The user authorized pushing and deploying the completed loading optimization. Dev `930eaa1` is committed and pushed after full ESLint and a fresh default-Turbopack production build of the exact 43-file tree. The package includes the San Diego overview/detail dependency and excludes local MCP configuration and unrelated avatar review work. Source-export and per-file hash evidence remain under `/tmp/yuyang-startup-release-83eb5awj/`.

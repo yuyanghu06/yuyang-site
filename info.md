@@ -41,3 +41,5 @@ The server-side portfolio guide uses the official `openai` and `@pinecone-databa
 - `package-lock.json` pins npm dependency resolution.
 - `tsconfig.tsbuildinfo` is the TypeScript incremental cache.
 - `info.md` is this repository guide.
+
+- `notes.md` records dated project notes, including the public Fetch identity file hosted during testing.

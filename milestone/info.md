@@ -1,3 +1,5 @@
+Latest Fetch identity pass prepares one staticJSON on canonicalwww; productionbuild/JSONcheck pass and independentreview/publication remain. current.md/history record exactscope and preservation.
+
 # Milestone state
 
 The startup optimization is pushed as dev `930eaa1`; its isolated production integration passes fresh full build/lint, browser checks and independent review. `current.md` records preserved mobile/audio behavior, the confirmed Vercel target and the release handoff; normal main publication and live verification follow. Earlier publication paragraphs describe their original sessions.

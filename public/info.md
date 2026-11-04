@@ -12,5 +12,6 @@ Files here are served directly by Next.js. Prefer changing an authoritative sour
 
 ## Direct files
 
+- `oauth-client.json` publicly identifies Fetch at `https://www.yuyang-hu.org/oauth-client.json` and lists its temporary HTTP sign-in callback on `127.0.0.1`. Fetch supplies the listener's assigned port during sign-in; the registered loopback address omits the port. The file contains no credentials, and authentication remains in Fetch on the user's Mac.
 - `.DS_Store` is macOS Finder metadata.
 - `info.md` is this authoritative folder inventory.
