@@ -10,6 +10,10 @@ Use these records only when historical context is needed; do not load the entire
 
 ## Files
 
+- `2026-12-04_14-41-55-revert-website-style-rewriter.md` records the request and bounded plan to restore the previous website replies.
+
+- `2026-12-04_14-37-31-verify-live-style-rewriter.md` records the live Railway, Vercel, public API, and browser checks.
+
 - `2026-12-04_14-34-49-style-rewriter-release-checks.md` records the accepted paragraph correction and final regression checks.
 
 - `2026-12-04_14-32-43-style-rewriter-integration-review.md` records the integration tests, first Railway deployment, and long-reply correction.

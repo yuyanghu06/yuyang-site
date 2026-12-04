@@ -1,4 +1,4 @@
-The current record tracks the guide's trained style rewrite, Railway service, and production verification.
+The current record tracks the rollback of the guide's trained style rewrite. The earlier deployment and checks remain in the project history.
 
 Fetch identity JSON is published and verified at canonicalwww; current.md/newesthistory record direct200/JSON, unchangedhomepage and preserveddev checkout.
 

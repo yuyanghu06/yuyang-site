@@ -1,8 +1,14 @@
 # Current Project Milestone
 
+## Website guide rewrite rollback (2026-12-04)
+
+The user asked to return the website guide to its earlier reply flow. The rollback restores the application to the source before the Railway rewrite was added. It preserves the previous release records. Production deployment and verification are in progress. [Rollback record](history/2026-12-04_14-41-55-revert-website-style-rewriter.md)
+
 ## Website guide style rewrite (2026-12-04)
 
-The planned reply flow is complete LLM answer, epoch-12 rewrite at temperature 0.2, then the existing deterministic caption formatter. The existing Railway project will host the JavaScript rewriter with the private weights, and Vercel hosts the public website. An isolated checkout of current production main is in use. The service rewrites each existing paragraph and keeps its paragraph breaks. Independent tests accepted the integration, including the real checkpoint, the website's final-reply filter, and the browser caption formatter. Some longer rewrites can still repeat text or miss details. The site release awaits live verification. [Release checks](history/2026-12-04_14-34-49-style-rewriter-release-checks.md) [Integration review](history/2026-12-04_14-32-43-style-rewriter-integration-review.md) [Planning record](history/2026-12-04_14-27-28-style-rewriter-plan.md)
+The live reply flow is complete LLM answer, epoch-12 rewrite at temperature 0.2, then the existing deterministic caption formatter. The existing Railway project hosts the JavaScript rewriter with the private weights, and Vercel hosts the public website. An isolated checkout of current production main is in use. The service rewrites each existing paragraph and keeps its paragraph breaks. Independent tests accepted the integration, including the real checkpoint, the website's final-reply filter, and the browser caption formatter. Some longer rewrites can still repeat text or miss details. Production is live. The public API and browser tests verified rewritten captions, Next controls, and an exact clickable GitHub link. [Release checks](history/2026-12-04_14-34-49-style-rewriter-release-checks.md) [Integration review](history/2026-12-04_14-32-43-style-rewriter-integration-review.md) [Planning record](history/2026-12-04_14-27-28-style-rewriter-plan.md)
+
+[Live deployment verification](history/2026-12-04_14-37-31-verify-live-style-rewriter.md)
 
 ## Fetch public identity — published November4
 

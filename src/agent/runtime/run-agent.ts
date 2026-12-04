@@ -5,7 +5,6 @@ import { AGENT_TOOLS, parseAgentCommand, parseMemorySearch, resolveHyperlink, se
 import type { AgentCommand, AgentMessage, AgentStreamEvent, MapDestination } from "../contracts/types";
 import { getAgentFileDataUrl, getAgentFileKind, getAgentFileText } from "../contracts/files";
 import { CAMERA_VIEWS } from "../context/camera-views";
-import { rewriteReply } from "./rewrite-reply";
 
 const INSTRUCTIONS = readFileSync(new URL("../context/base-prompt.md", import.meta.url), "utf8").trim();
 
@@ -89,11 +88,8 @@ export async function* streamAgent(messages: AgentMessage[], currentView: MapDes
     const calls = response.output.filter((item) => item.type === "function_call");
     if (calls.length === 0) {
       const completedText = extractFinalAnswerText(response.output);
-      if (completedText.trim()) {
-        const rewrittenText = await rewriteReply(completedText);
-        yield { type: "speech_start" };
-        yield { type: "text_delta", delta: rewrittenText };
-      }
+      if (completedText.trim()) yield { type: "speech_start" };
+      if (completedText) yield { type: "text_delta", delta: completedText };
       yield { type: "done" };
       return;
     }
