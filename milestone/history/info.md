@@ -10,6 +10,12 @@ Use these records only when historical context is needed; do not load the entire
 
 ## Files
 
+- `2026-12-04_14-34-49-style-rewriter-release-checks.md` records the accepted paragraph correction and final regression checks.
+
+- `2026-12-04_14-32-43-style-rewriter-integration-review.md` records the integration tests, first Railway deployment, and long-reply correction.
+
+- `2026-12-04_14-27-28-style-rewriter-plan.md` records the selected checkpoint, reply order, and deployment checks.
+
 - `2026-10-22_18-39-59-startup-production-release.md` records the reviewed startup release package, production merge preservation, passing isolated builds and independent checks, and the confirmed Vercel publication target.
 
 - `2026-10-21_21-27-57-startup-loading-optimization.md` records demand-loaded NYC layers, the compact reproducible overview and audio, smooth readiness-gated city arrival, cancellation/failure recovery, measured byte savings and final independent/production verification.

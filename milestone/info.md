@@ -1,3 +1,5 @@
+The current record tracks the guide's trained style rewrite, Railway service, and production verification.
+
 Fetch identity JSON is published and verified at canonicalwww; current.md/newesthistory record direct200/JSON, unchangedhomepage and preserveddev checkout.
 
 Latest Fetch identity pass prepares one staticJSON on canonicalwww; productionbuild/JSONcheck pass and independentreview/publication remain. current.md/history record exactscope and preservation.

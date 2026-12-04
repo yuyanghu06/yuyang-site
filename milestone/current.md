@@ -1,5 +1,9 @@
 # Current Project Milestone
 
+## Website guide style rewrite (2026-12-04)
+
+The planned reply flow is complete LLM answer, epoch-12 rewrite at temperature 0.2, then the existing deterministic caption formatter. The existing Railway project will host the JavaScript rewriter with the private weights, and Vercel hosts the public website. An isolated checkout of current production main is in use. The service rewrites each existing paragraph and keeps its paragraph breaks. Independent tests accepted the integration, including the real checkpoint, the website's final-reply filter, and the browser caption formatter. Some longer rewrites can still repeat text or miss details. The site release awaits live verification. [Release checks](history/2026-12-04_14-34-49-style-rewriter-release-checks.md) [Integration review](history/2026-12-04_14-32-43-style-rewriter-integration-review.md) [Planning record](history/2026-12-04_14-27-28-style-rewriter-plan.md)
+
 ## Fetch public identity — published November4
 
 https://www.yuyang-hu.org/oauth-client.json returns directHTTP200/application-json with exactFetchidentity and temporaryHTTP127callbackregistration. ProductionGitdeploymentdpl_DAaZAMoRvu9ZgAHc37R4xkbjGut1READY from sourcecommit6c99ed7; wwwhomepage200. One staticJSON plus necessarydocs published; no homepage/appcode/dependency/DNS/settings change. Defaultproductionbuild18pages/JSONcheck/source-review pass. Originaldirtydev remains preserved. Handoff: history/2026-11-04_17-10-37-publish-fetch-client-identity.md. Fetch-side one real callbackfeaturetest/two relevantregressions/nativebuild and finalindependentreview pass; realVercellogin untested. Earlierpreparation/pendingpublication paragraphs are historical.
