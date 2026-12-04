@@ -26,6 +26,7 @@ The server-side portfolio guide uses the official `openai` and `@pinecone-databa
 - `data/` holds ignored downloads, checkouts, intermediates, and recovery archives.
 - `docs/` contains longer technical contracts and workflows.
 - `milestone/` holds the current project state and append-only session history.
+- `milestones/` holds the current milestone, follow-up tasks, and the record of each work pass.
 - `public/` contains browser-served models, data, animation, audio, and reference assets.
 - `scripts/` contains repeatable data conversion and asset authoring utilities.
 - `src/` contains the Next.js application, conversational agent, styles, and runtime scenes.
@@ -35,9 +36,14 @@ The server-side portfolio guide uses the official `openai` and `@pinecone-databa
 
 - `AGENTS.md` defines project work, documentation, data, and asset rules.
 - `.gitignore` excludes generated build products, local environment files, downloads, and working checkouts.
-- `.env.example` documents required environment variable names; local `.env` files supply ignored credentials and settings.
+- Local `.env` files supply ignored credentials and settings.
 - `eslint.config.mjs` configures code-quality checks and excludes ignored third-party working sources.
 - `next-env.d.ts` is Next.js's generated ambient type entry point.
+- `next.config.ts` sets Next.js build options, asset cache headers, and the Markdown loader.
+- `notes.md` holds dated project notes and reminders.
 - `package-lock.json` pins npm dependency resolution.
+- `package.json` declares dependencies and commands.
+- `TODO.md` tracks earlier deferred project tasks.
+- `tsconfig.json` sets application TypeScript options and source paths.
 - `tsconfig.tsbuildinfo` is the TypeScript incremental cache.
 - `info.md` is this repository guide.

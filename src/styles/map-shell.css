@@ -59,6 +59,24 @@
   letter-spacing: 0.08em;
 }
 
+.washington-study__district-error {
+  position: absolute;
+  z-index: 3;
+  bottom: max(2.75rem, calc(1rem + env(safe-area-inset-bottom)));
+  left: 50%;
+  width: max-content;
+  max-width: calc(100% - 2rem);
+  padding: 0.65rem 0.9rem;
+  transform: translateX(-50%);
+  border-radius: 0.75rem;
+  background: #34402d;
+  color: #fffdf5;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  text-align: center;
+  pointer-events: none;
+}
+
 .study-switcher {
   position: fixed;
   z-index: 5;
