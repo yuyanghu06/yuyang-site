@@ -7,4 +7,6 @@ Long-lived design and implementation notes live here. Keep these documents consi
 - `avatar-animation-system.md` defines the guided-tour animation behavior, authoritative animation library and checkpoint, reusable skeleton-retargeting contract, persistent-scene shared emote player, nod/smile and disappointed head-shake commands, manual-fit-then-Head-lock face attachment policy, rejected approaches, and mandatory validation gates.
 - `info.md` documents this folder.
 
-There are no direct subfolders.
+## Direct subfolders
+
+- `templates/` holds the standard form for milestone history entries.

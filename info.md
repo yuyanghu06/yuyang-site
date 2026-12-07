@@ -26,6 +26,7 @@ The server-side portfolio guide uses the official `openai` and `@pinecone-databa
 - `data/` holds ignored downloads, checkouts, intermediates, and recovery archives.
 - `docs/` contains longer technical contracts and workflows.
 - `milestone/` holds the current project state and append-only session history.
+- `milestones/` holds the current milestone, follow-up tasks, and the record of each work pass.
 - `public/` contains browser-served models, data, animation, audio, and reference assets.
 - `scripts/` contains repeatable data conversion and asset authoring utilities.
 - `src/` contains the Next.js application, conversational agent, styles, and runtime scenes.
