@@ -8,4 +8,11 @@
 
 - [x] Verify the San Diego zoom fix against the production branch.
 
-The release target is `main`. The session handoff records the pushed revision and live check.
+- [x] Push to `main` and check the live Vercel deployment.
+
+## Shared camera zoom
+
+- [x] Trace camera startup and the outward route in New York and San Diego.
+- [x] Share the camera setup, pending close-up handling, and one-level outward route.
+- [x] Verify both cities with held downloads and real zoom gestures.
+- [x] Complete the computer-control QA loop and independent review.

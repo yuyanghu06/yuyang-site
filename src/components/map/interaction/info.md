@@ -7,5 +7,5 @@ Pointer hit-testing and input controllers live here. There are no direct subfold
 ## Direct files
 
 - `hit-testing.ts` resolves both globe destinations, selected-city landmarks, New York neighborhood markers, and the square navigation arrow. It rejects invisible ancestors, wrong-city/parent landmarks, globe-transition picks, and New York-only arrows outside their two neighborhoods.
-- `input-controller.ts` owns pointer, touch/pinch, wheel and Escape routing, hover/click selection and drag state. The San Diego regional overview cannot rotate; districts and selected San Diego landmarks allow horizontal yaw. New York and globe controls retain their existing policies. Two-finger production gestures route geographic zoom without panning.
+- `input-controller.ts` owns pointer, touch, wheel and Escape routing, hover and click selection, and drag state. The San Diego regional overview has fixed rotation, and districts and selected San Diego landmarks allow horizontal yaw. A city wheel zoom out or a supported Escape asks the runtime to return one map level. A city pinch can zoom out one level before the visitor lifts a finger. Globe pinches control viewing distance and city entry.
 - `info.md` is this folder guide.

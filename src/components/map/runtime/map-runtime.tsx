@@ -35,7 +35,7 @@ import { createSanDiegoDistrictMarker, constrainSanDiegoMarkers } from "../san-d
 import type { SanDiegoCamera, SanDiegoDistrict, SanDiegoAnnotation, SanDiegoScene, SanDiegoDetail } from "../san-diego/load-scene";
 import { adjustFreeCamera, serializeFreeCamera, SAN_DIEGO_FREE_CAMERA_ENABLED, type FreeCameraGesture } from "./san-diego-free-camera";
 import { AGENT_COMMAND_EVENT, createMapViewSettledReporter, type AgentCommand } from "@/agent/contracts/types";
-import { getCameraView, getCityOverview, isSanDiegoView, getLandmarkCameraViewForRoot, type CameraViewId, type SanDiegoDistrictView } from "@/agent/context/camera-views";
+import { getCameraView, getCityOverview, getParentMapView, isSanDiegoView, getLandmarkCameraViewForRoot, type CameraViewId, type SanDiegoDistrictView } from "@/agent/context/camera-views";
 import { createMapAudioController } from "../../site-audio";
 import { createSanDiegoLandmarkGlow } from "../san-diego/scene-resources";
 import { createTorreyPinesWaves } from "../san-diego/ocean-waves";
@@ -47,7 +47,7 @@ export default function GlobalMap({ experienceStarted, onReady }: { experienceSt
   const experienceStartedRef = useRef(experienceStarted);
   const onReadyRef = useRef(onReady);
   const [status, setStatus] = useState("");
-  const [districtLoadFailed, setDistrictLoadFailed] = useState(false);
+  const [closeupLoadError, setCloseupLoadError] = useState("");
   const [currentView, setCurrentView] = useState<CameraViewId>("globe");
   const freeCameraActionsRef = useRef<{ reset: () => void; snapshot: () => string | null } | null>(null);
   const [cameraCopyStatus, setCameraCopyStatus] = useState("");
@@ -131,7 +131,6 @@ export default function GlobalMap({ experienceStarted, onReady }: { experienceSt
     let sanDiegoModel: SanDiegoScene | null = null;
     let sanDiegoRegionalGroup: THREE.Group | null = null;
     const sanDiegoAbortController = new AbortController();
-    let sanDiegoNavigationWait: { view: MapView; generation: number; zoomingFromOverview: boolean } | null = null;
     let sanDiegoLoading: Promise<boolean> | null = null;
     let ensureSanDiego: (view?: CameraViewId, isCurrent?: () => boolean) => Promise<boolean> = () => Promise.resolve(false);
     let navigationGeneration = 0;
@@ -360,7 +359,8 @@ export default function GlobalMap({ experienceStarted, onReady }: { experienceSt
     updateCamera();
     let manhattanLoader: ReturnType<typeof startManhattanLoading> | null = null;
     let manhattanBaseReady = false;
-    let manhattanNavigationWait: { view: MapView; generation: number } | null = null;
+    let geographicNavigationWait: { view: MapView; previewFrom: MapView | null } | null = null;
+    let showingManhattanOverviewForCloseup = false;
     let ensureManhattan: (view: MapView) => Promise<boolean> = () => Promise.resolve(false);
     let navigationArrow: THREE.Group | null = null;
     let manhattanDestinationMarkers: THREE.Group | null = null;
@@ -387,61 +387,83 @@ export default function GlobalMap({ experienceStarted, onReady }: { experienceSt
       }
       return target;
     };
-    const startSanDiegoZoom = (view: MapView) => {
-      const settings = getSanDiegoCamera(view);
-      const target = getSanDiegoTarget(view);
+    const startGeographicZoom = (view: MapView) => {
+      const sanDiegoSettings = isSanDiegoView(view) ? getSanDiegoCamera(view) : null;
+      const isManhattan = view === "manhattan";
+      const target = sanDiegoSettings ? getSanDiegoTarget(view)
+        : view === "union" ? UNION_CENTER : view === "washington" ? WASHINGTON_CENTER : MANHATTAN_CENTER;
       desiredCameraTarget.copy(target);
-      desiredCameraAzimuth = settings.azimuth ?? 0;
-      desiredCameraHeight = settings.height;
-      desiredCameraRadius = settings.radius;
-      desiredCameraZoom = settings.zoom;
+      desiredCameraAzimuth = sanDiegoSettings?.azimuth ?? 0;
+      desiredCameraHeight = sanDiegoSettings?.height ?? (isManhattan ? MANHATTAN_CAMERA_HEIGHT : 560);
+      desiredCameraRadius = sanDiegoSettings?.radius ?? (isManhattan ? MANHATTAN_CAMERA_RADIUS : 630);
+      desiredCameraZoom = sanDiegoSettings?.zoom ?? (isManhattan ? 0.3 : 1);
       constrainDesiredCamera(view);
       sanDiegoManuallyAdjusted = false;
       cameraTransitioning = true;
       blockedZoomStartedAt = 0;
       return target;
     };
+    const isGeographicViewReady = (view: MapView) => {
+      if (view === "globe") return true;
+      if (isSanDiegoView(view)) {
+        return sanDiegoReady && sanDiegoModel?.lod.isReady(view) && (view !== "torrey-pines" || !!sanDiegoWaves);
+      }
+      return manhattanBaseReady && manhattanLoader?.isReady(view);
+    };
+    const showManhattanScenery = (view: MapView) => {
+      manhattanLoader?.setView(view);
+      if (navigationArrow) navigationArrow.visible = view === "washington" || view === "union";
+      renderer.shadowMap.needsUpdate = true;
+    };
+    const cancelGeographicNavigation = (destination: CameraViewId) => {
+      navigationGeneration += 1;
+      const request = geographicNavigationWait;
+      geographicNavigationWait = null;
+      sanDiegoModel?.lod.cancelPendingExcept(destination);
+      const target = getCameraView(destination);
+      manhattanLoader?.cancelPendingExcept(target?.kind === "landmark" ? target.neighborhood : destination);
+      return request;
+    };
     switchStudyRef.current = (next, updateUrl = true) => {
-      if (sanDiegoNavigationWait?.view === next || manhattanNavigationWait?.view === next) return;
-      sanDiegoModel?.lod.cancelPendingExcept(next);
-      manhattanLoader?.cancelPendingExcept(next);
-      const generation = ++navigationGeneration;
-      if (isSanDiegoView(next) && (!sanDiegoModel?.lod.isReady(next) || (next === "torrey-pines" && !sanDiegoWaves))) {
-        const request = { view: next, generation, zoomingFromOverview: activeStudy === "san-diego" && next !== "san-diego" };
-        sanDiegoNavigationWait = request;
+      if (geographicNavigationWait?.view === next) return;
+      cancelGeographicNavigation(next);
+      if (!isGeographicViewReady(next)) {
+        const generation = navigationGeneration;
+        const city = getCityOverview(next);
+        const previewFrom = activeStudy !== "globe" && getCityOverview(activeStudy) === city && next !== city ? activeStudy : null;
+        const request = { view: next, previewFrom };
+        geographicNavigationWait = request;
         reportSettledView(null);
-        if (request.zoomingFromOverview) startSanDiegoZoom(next);
-        void ensureSanDiego(next, () => generation === navigationGeneration).then((ready) => {
-          if (sanDiegoNavigationWait !== request) return;
-          sanDiegoNavigationWait = null;
-          if (disposed || generation !== navigationGeneration) return;
-          if (ready) switchStudyRef.current(next, updateUrl);
-          else {
+        if (previewFrom) startGeographicZoom(next);
+        // The city scenery spans both neighborhoods while their detailed tiles do not.
+        if (previewFrom === "washington" || previewFrom === "union") {
+          showingManhattanOverviewForCloseup = true;
+          showManhattanScenery("manhattan");
+        }
+        const isCurrent = () => !disposed && generation === navigationGeneration && geographicNavigationWait === request;
+        const preparation = city === "san-diego" ? ensureSanDiego(next, isCurrent) : ensureManhattan(next);
+        void preparation.then((ready) => {
+          if (!isCurrent()) return;
+          geographicNavigationWait = null;
+          if (ready) {
+            switchStudyRef.current(next, updateUrl);
+          } else {
             pendingAgentDestination = null;
-            if (request.zoomingFromOverview) startSanDiegoZoom("san-diego");
+            if (previewFrom) {
+              setCloseupLoadError(city === "san-diego"
+                ? "This San Diego district could not load. Select it again to retry."
+                : "This New York neighborhood could not load. Select it again to retry.");
+              startGeographicZoom(previewFrom);
+            }
           }
         });
         return;
       }
-      if ((next === "manhattan" || next === "washington" || next === "union") && (!manhattanBaseReady || !manhattanLoader?.isReady(next))) {
-        const request = { view: next, generation };
-        manhattanNavigationWait = request;
-        reportSettledView(null);
-        void ensureManhattan(next).then((ready) => {
-          if (manhattanNavigationWait !== request) return;
-          manhattanNavigationWait = null;
-          if (disposed || generation !== navigationGeneration) return;
-          if (ready) switchStudyRef.current(next, updateUrl);
-          else pendingAgentDestination = null;
-        });
-        return;
-      }
-      sanDiegoNavigationWait = null;
-      manhattanNavigationWait = null;
       const previousStudy = activeStudy;
       activeStudy = next;
       applyQualityProfile();
       sanDiegoModel?.lod.setView(next);
+      showingManhattanOverviewForCloseup = false;
       manhattanLoader?.setView(next);
       sanDiegoSky?.setView(next);
       sanDiegoWaves?.update(0, next === "torrey-pines");
@@ -479,8 +501,8 @@ export default function GlobalMap({ experienceStarted, onReady }: { experienceSt
         const cameraView = getCameraView(landmark.cameraViewId);
         landmark.glow.visible = cameraView?.kind === "landmark" && cameraView.neighborhood === next;
       });
+      const nextCenter = startGeographicZoom(next);
       if (isSanDiego) {
-        const nextCenter = startSanDiegoZoom(next);
         const districtBounds = sanDiegoDistrictBounds.get(next as SanDiegoDistrictView);
         const extent = next === "torrey-highlands" ? 1600 : districtBounds
           ? Math.max(1600, (districtBounds.max.x - districtBounds.min.x) / 2, (districtBounds.max.z - districtBounds.min.z) / 2)
@@ -493,14 +515,6 @@ export default function GlobalMap({ experienceStarted, onReady }: { experienceSt
         sanDiegoSun.shadow.normalBias = 0;
         Object.assign(sanDiegoSun.shadow.camera, { left: -extent, right: extent, top: extent, bottom: -extent, far: 5000 * extent / 1600 });
         sanDiegoSun.shadow.camera.updateProjectionMatrix();
-      } else {
-        desiredCameraTarget.copy(next === "union" ? UNION_CENTER : next === "washington" ? WASHINGTON_CENTER : MANHATTAN_CENTER);
-        desiredCameraAzimuth = 0;
-        desiredCameraHeight = isManhattan ? MANHATTAN_CAMERA_HEIGHT : 560;
-        desiredCameraRadius = isManhattan ? MANHATTAN_CAMERA_RADIUS : 630;
-        desiredCameraZoom = isManhattan ? 0.3 : 1;
-        cameraTransitioning = true;
-        blockedZoomStartedAt = 0;
       }
       scene.fog = isManhattan ? null : new THREE.Fog(0x354345, 920, 1700);
       cameraLocked = false;
@@ -807,7 +821,6 @@ export default function GlobalMap({ experienceStarted, onReady }: { experienceSt
       } catch (error) {
         if (!disposed && isCurrent() && !isAbortError(error)) {
           console.error("[San Diego] District loading failed", error);
-          setDistrictLoadFailed(true);
         }
         return false;
       }
@@ -818,7 +831,7 @@ export default function GlobalMap({ experienceStarted, onReady }: { experienceSt
     let manhattanBaseLoading: Promise<void> | null = null;
     const wantsManhattanBase = () => !disposed && (
       activeStudy === "manhattan" || activeStudy === "washington" || activeStudy === "union"
-      || manhattanNavigationWait !== null
+      || (geographicNavigationWait !== null && !isSanDiegoView(geographicNavigationWait.view))
       || (globeTransitionStartedAt > 0 && globeTransitionDirection === "in" && globeTransitionCity === "manhattan")
     );
     const ensureManhattanBase = () => {
@@ -903,7 +916,7 @@ export default function GlobalMap({ experienceStarted, onReady }: { experienceSt
       } catch (error) {
         if (isCurrent() && !isAbortError(error)) {
           console.error("[New York] Destination preparation failed", error);
-          setStatus("New York could not load. Select the destination again to retry.");
+          if (view === "manhattan") setStatus("New York could not load. Select the destination again to retry.");
         }
         return false;
       }
@@ -922,7 +935,7 @@ export default function GlobalMap({ experienceStarted, onReady }: { experienceSt
       camera.bottom = -height / 2;
       camera.updateProjectionMatrix();
       if (isSanDiegoView(activeStudy) && !sanDiegoManuallyAdjusted) {
-        const framingView = sanDiegoNavigationWait?.zoomingFromOverview ? sanDiegoNavigationWait.view : activeStudy;
+        const framingView = geographicNavigationWait?.previewFrom ? geographicNavigationWait.view : activeStudy;
         if (cameraLocked) {
           const landmark = clickableLandmarks.find((candidate) => candidate.selected);
           const view = landmark && getCameraView(landmark.cameraViewId);
@@ -1078,12 +1091,8 @@ export default function GlobalMap({ experienceStarted, onReady }: { experienceSt
     };
     const enterGlobeFromCity = (updateUrl = true) => {
       if ((activeStudy !== "manhattan" && activeStudy !== "san-diego") || globeTransitionStartedAt) return;
-      // Escape/wheel can leave the still-visible overview while district detail is loading.
-      navigationGeneration += 1;
-      sanDiegoNavigationWait = null;
-      sanDiegoModel?.lod.cancelPendingExcept("globe");
-      manhattanNavigationWait = null;
-      manhattanLoader?.cancelPendingExcept("globe");
+      cancelGeographicNavigation("globe");
+      setCloseupLoadError("");
       if (updateUrl) pendingAgentDestination = null;
       mapAudio.playGlobeTransition();
       globeTransitionCity = activeStudy;
@@ -1092,16 +1101,13 @@ export default function GlobalMap({ experienceStarted, onReady }: { experienceSt
       globeTransitionDirection = "out";
       globeTransitionLanded = false;
       reverseTransitionStartZoom = camera.zoom;
-      if (activeStudy === "san-diego") {
-        setDistrictLoadFailed(false);
-        cameraTransitioning = false;
-        blockedZoomStartedAt = 0;
-      }
+      cameraTransitioning = false;
+      blockedZoomStartedAt = 0;
       if (updateUrl) window.history.pushState({ study: "globe" }, "", "/");
       renderer.domElement.style.cursor = "default";
     };
     const advancePendingNavigation = () => {
-      if (!pendingAgentDestination || globeTransitionStartedAt || cameraTransitioning || sanDiegoNavigationWait || manhattanNavigationWait) return;
+      if (!pendingAgentDestination || globeTransitionStartedAt || cameraTransitioning || geographicNavigationWait) return;
       const current = clickableLandmarks.find((landmark) => landmark.selected)?.cameraViewId ?? activeStudy;
       const next = getNextNavigationView(current, pendingAgentDestination);
       if (!next) { pendingAgentDestination = null; return; }
@@ -1118,20 +1124,14 @@ export default function GlobalMap({ experienceStarted, onReady }: { experienceSt
     };
     navigateAgentCamera = (destination, updateUrl = true) => {
       if (!getCameraView(destination)) return;
-      setDistrictLoadFailed(false);
-      navigationGeneration += 1;
-      const wasZoomingFromOverview = sanDiegoNavigationWait?.zoomingFromOverview;
-      sanDiegoNavigationWait = null;
-      sanDiegoModel?.lod.cancelPendingExcept(destination);
-      manhattanNavigationWait = null;
-      const destinationView = getCameraView(destination);
-      manhattanLoader?.cancelPendingExcept(destinationView?.kind === "landmark" ? destinationView.neighborhood : destination);
+      setCloseupLoadError("");
+      const previewFrom = cancelGeographicNavigation(destination)?.previewFrom;
       if (activeStudy === "globe" && globeTransitionDirection === "in"
         && (destination === "globe" || getCityOverview(destination) !== globeTransitionCity)) resetCityEntry();
       pendingAgentDestination = destination;
       if (updateUrl) window.history.pushState({ view: destination }, "", "/");
-      if (wasZoomingFromOverview) {
-        if (destination === "san-diego") startSanDiegoZoom("san-diego");
+      if (previewFrom) {
+        if (destination === previewFrom) startGeographicZoom(previewFrom);
         else cameraTransitioning = false;
       }
       advancePendingNavigation();
@@ -1140,9 +1140,7 @@ export default function GlobalMap({ experienceStarted, onReady }: { experienceSt
       const cameraView = getCameraView(landmark.cameraViewId);
       if (!cameraView || cameraView.kind !== "landmark" || cameraView.neighborhood !== activeStudy) return;
       pendingAgentDestination = null;
-      navigationGeneration += 1;
-      sanDiegoNavigationWait = null;
-      sanDiegoModel?.lod.cancelPendingExcept(cameraView.id);
+      cancelGeographicNavigation(cameraView.id);
       sanDiegoManuallyAdjusted = false;
       if (updateUrl) window.history.pushState({ view: cameraView.id }, "", "/");
       clickableLandmarks.forEach((candidate) => { candidate.selected = candidate === landmark; });
@@ -1168,10 +1166,19 @@ export default function GlobalMap({ experienceStarted, onReady }: { experienceSt
       blockedZoomStartedAt = 0;
       setCurrentView(cameraView.id);
     };
-    const clearLandmarkSelection = () => {
-      pendingAgentDestination = null;
-      switchStudyRef.current(activeStudy);
-      renderer.domElement.style.cursor = "default";
+    const zoomOutOneLevel = () => {
+      if (globeTransitionStartedAt) return;
+      const preview = geographicNavigationWait?.previewFrom ? geographicNavigationWait.view : null;
+      const selected = clickableLandmarks.find((landmark) => landmark.selected);
+      const parent = getParentMapView(preview ?? selected?.cameraViewId ?? activeStudy);
+      if (parent === "globe") {
+        // Let the overview finish its return before another gesture can leave the city.
+        if (!cameraTransitioning) enterGlobeFromCity();
+      } else if (parent) {
+        cameraTransitioning = false;
+        navigateAgentCamera(parent);
+        renderer.domElement.style.cursor = "default";
+      }
     };
     freeCameraActionsRef.current = {
       reset: () => {
@@ -1192,9 +1199,8 @@ export default function GlobalMap({ experienceStarted, onReady }: { experienceSt
       if (event.key !== "Escape") return;
       if (activeStudy === "globe" && globeTransitionDirection === "in") {
         navigateAgentCamera("globe");
-      } else if (manhattanNavigationWait || sanDiegoNavigationWait) {
-        const parent = activeStudy === "manhattan" || activeStudy === "san-diego" ? "globe" : activeStudy;
-        navigateAgentCamera(parent);
+      } else if (geographicNavigationWait) {
+        zoomOutOneLevel();
       } else return;
       // This Escape cancels travel; keep the restored guide caption visible
       // instead of also reaching the avatar shell's dismissal listener.
@@ -1222,7 +1228,7 @@ export default function GlobalMap({ experienceStarted, onReady }: { experienceSt
       getGlobeCameraDistance: () => globeCameraDistance,
       getFacingGlobeDestination: () => globeMarkerStates.find((entry) => entry.facing > 0.94)?.destination ?? null,
       enterCityFromGlobe,
-      enterGlobeFromCity,
+      zoomOutOneLevel,
       blockGlobeZoom,
       zoomGlobeOut,
       rotateGlobe: (yaw, pitch) => {
@@ -1235,6 +1241,7 @@ export default function GlobalMap({ experienceStarted, onReady }: { experienceSt
         updateGlobeOrbit();
       },
       rotateNeighborhood: (deltaX) => {
+        if (geographicNavigationWait?.previewFrom) return;
         cameraAzimuth -= deltaX * 0.005;
         desiredCameraAzimuth = cameraAzimuth;
         if (isSanDiegoView(activeStudy) && cameraLocked) {
@@ -1250,7 +1257,6 @@ export default function GlobalMap({ experienceStarted, onReady }: { experienceSt
       },
       switchView: (view) => navigateAgentCamera(view),
       selectLandmark,
-      clearLandmarkSelection,
       triggerBlockedZoom: (event) => {
         updatePointerRay(event);
         blockedZoomOrigin.copy(cameraTarget);
@@ -1395,6 +1401,11 @@ export default function GlobalMap({ experienceStarted, onReady }: { experienceSt
           && Math.abs(camera.zoom - desiredCameraZoom) < 0.0005
         ) cameraTransitioning = false;
       }
+      // A cancelled or failed neighborhood transfer uses the overview on the return trip too.
+      if (showingManhattanOverviewForCloseup && !geographicNavigationWait && !cameraTransitioning) {
+        showingManhattanOverviewForCloseup = false;
+        showManhattanScenery(activeStudy);
+      }
       mapAudio.update({
         view: activeStudy,
         selectedLandmark: clickableLandmarks.find((landmark) => landmark.selected)?.cameraViewId ?? null,
@@ -1403,10 +1414,8 @@ export default function GlobalMap({ experienceStarted, onReady }: { experienceSt
         cameraTransitioning,
         globeTransitioning: globeTransitionStartedAt > 0,
       });
-      const visibleViewReady = activeStudy === "globe" || (isSanDiegoView(activeStudy)
-        ? sanDiegoReady : manhattanBaseReady && manhattanLoader?.isReady(activeStudy));
       reportSettledView(!cameraTransitioning && !globeTransitionStartedAt && !pendingAgentDestination
-        && !sanDiegoNavigationWait && !manhattanNavigationWait && visibleViewReady
+        && !geographicNavigationWait && isGeographicViewReady(activeStudy)
         ? clickableLandmarks.find((landmark) => landmark.selected)?.cameraViewId ?? activeStudy : null);
       if (blockedZoomStartedAt) {
         const progress = Math.min(1, (now - blockedZoomStartedAt) / BLOCKED_ZOOM_DURATION_MS);
@@ -1423,11 +1432,12 @@ export default function GlobalMap({ experienceStarted, onReady }: { experienceSt
           blockedZoomStartedAt = 0;
         }
       }
+      const sceneryView = showingManhattanOverviewForCloseup ? "manhattan" : activeStudy;
       if (!isSanDiegoView(activeStudy) && activeStudy !== "globe") {
-        animateTravelers(skyTravelers, activeStudy, delta, elapsed);
+        animateTravelers(skyTravelers, sceneryView, delta, elapsed);
         navigationArrowSpringComplete = animateNavigationArrow(
           navigationArrow,
-          activeStudy,
+          sceneryView,
           now,
           elapsed,
           navigationArrowSpringStartedAt,
@@ -1447,7 +1457,7 @@ export default function GlobalMap({ experienceStarted, onReady }: { experienceSt
       }
       animateNeighborhoodMarkers(
         neighborhoodBuildingMarkers,
-        activeStudy,
+        sceneryView,
         elapsed,
         cameraLocked,
         interactionEase,
@@ -1534,10 +1544,8 @@ export default function GlobalMap({ experienceStarted, onReady }: { experienceSt
         </aside>
       )}
       {status && <div className="washington-study__loading">{status}</div>}
-      {districtLoadFailed && (
-        <div className="washington-study__district-error" role="alert">
-          This San Diego district could not load. Select it again to retry.
-        </div>
+      {closeupLoadError && (
+        <div className="washington-study__view-error" role="alert">{closeupLoadError}</div>
       )}
       <div className="washington-study__credit">
         <Link href="/blog">Blog</Link>

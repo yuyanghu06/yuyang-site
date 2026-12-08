@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { BLOCKED_ZOOM_GESTURE_SETTLE_MS, type MapView, type CityOverview } from "../shared/core";
 import type { ClickableLandmark } from "../manhattan/navigation";
-import { getParentMapView, isSanDiegoView } from "@/agent/context/camera-views";
+import { isSanDiegoView } from "@/agent/context/camera-views";
 
 interface PointerHitTesting {
   globeDestinationAtPointer: (event: { clientX: number; clientY: number }) => CityOverview | null;
@@ -21,7 +21,6 @@ export interface InputControllerOptions extends PointerHitTesting {
   getGlobeCameraDistance: () => number;
   getFacingGlobeDestination: () => CityOverview | null;
   enterCityFromGlobe: (destination: CityOverview) => void;
-  enterGlobeFromCity: () => void;
   blockGlobeZoom: () => void;
   zoomGlobeOut: (distance: number) => void;
   rotateGlobe: (yaw: number, pitch: number) => void;
@@ -31,8 +30,8 @@ export interface InputControllerOptions extends PointerHitTesting {
   panFreeCamera: (deltaX: number, deltaY: number) => void;
   zoomFreeCamera: (delta: number) => void;
   switchView: (view: MapView) => void;
+  zoomOutOneLevel: () => void;
   selectLandmark: (landmark: ClickableLandmark) => void;
-  clearLandmarkSelection: () => void;
   triggerBlockedZoom: (event: WheelEvent) => void;
 }
 
@@ -46,6 +45,7 @@ export function createInputController(options: InputControllerOptions) {
   let touchDistance = 0;
   let touchCenter = { x: 0, y: 0 };
   let touchZoomDelta = 0;
+  let pinchZoomedOut = false;
   let multiTouchGesture = false;
   let interactionFullRateUntil = 0;
   let pointerX = 0;
@@ -65,7 +65,7 @@ export function createInputController(options: InputControllerOptions) {
     return !options.getCameraLocked() && (view === "washington" || view === "union");
   };
 
-  const routeZoom = (deltaY: number, event: { clientX: number; clientY: number; preventDefault: () => void }) => {
+  const routeZoom = (deltaY: number, event: { clientX: number; clientY: number; preventDefault: () => void }, fromPinch = false) => {
     const activeView = options.getActiveView();
     if (options.isGlobeTransitioning()) { event.preventDefault(); return; }
     if (options.isFreeCameraEnabled()) {
@@ -86,28 +86,16 @@ export function createInputController(options: InputControllerOptions) {
     }
     if (deltaY > 0) {
       event.preventDefault();
-      window.clearTimeout(zoomOutGestureReset);
-      zoomOutGestureReset = window.setTimeout(() => { zoomOutGestureActive = false; }, BLOCKED_ZOOM_GESTURE_SETTLE_MS);
-      if (zoomOutGestureActive) return;
-      zoomOutGestureActive = true;
-    }
-    if (options.getCameraLocked()) {
-      if (deltaY > 0) options.clearLandmarkSelection();
-      else if (deltaY < 0) {
-        event.preventDefault();
-        window.clearTimeout(blockedZoomGestureReset);
-        blockedZoomGestureReset = window.setTimeout(() => { blockedZoomGestureActive = false; }, BLOCKED_ZOOM_GESTURE_SETTLE_MS);
-        if (blockedZoomGestureActive) return;
-        blockedZoomGestureActive = true;
-        const hovered = options.landmarkAtPointer(event);
-        if (hovered && !hovered.selected) options.selectLandmark(hovered);
+      if (fromPinch) {
+        if (pinchZoomedOut) return;
+        pinchZoomedOut = true;
+      } else {
+        window.clearTimeout(zoomOutGestureReset);
+        zoomOutGestureReset = window.setTimeout(() => { zoomOutGestureActive = false; }, BLOCKED_ZOOM_GESTURE_SETTLE_MS);
+        if (zoomOutGestureActive) return;
+        zoomOutGestureActive = true;
       }
-      return;
-    }
-    if (deltaY > 0) {
-      const parent = getParentMapView(activeView);
-      if (parent === "globe") options.enterGlobeFromCity();
-      else if (parent) options.switchView(parent);
+      options.zoomOutOneLevel();
       return;
     }
     if (deltaY >= 0) return;
@@ -116,6 +104,11 @@ export function createInputController(options: InputControllerOptions) {
     blockedZoomGestureReset = window.setTimeout(() => { blockedZoomGestureActive = false; }, BLOCKED_ZOOM_GESTURE_SETTLE_MS);
     if (blockedZoomGestureActive) return;
     blockedZoomGestureActive = true;
+    if (options.getCameraLocked()) {
+      const hovered = options.landmarkAtPointer(event);
+      if (hovered && !hovered.selected) options.selectLandmark(hovered);
+      return;
+    }
     const parkDestination = options.districtDestinationAtPointer(event)
       ?? options.manhattanMarkerAtPointer(event)
       ?? options.parkDestinationAtPointer(event);
@@ -188,7 +181,7 @@ export function createInputController(options: InputControllerOptions) {
                 clientX: nextCenter.x,
                 clientY: nextCenter.y,
                 preventDefault: () => event.preventDefault(),
-              });
+              }, true);
               touchZoomDelta = 0;
             }
           }
@@ -237,7 +230,10 @@ export function createInputController(options: InputControllerOptions) {
     const endedMultiTouchGesture = multiTouchGesture;
     if (event.pointerType === "touch") {
       touchPointers.delete(event.pointerId);
-      if (touchPointers.size < 2) globeDragging = false;
+      if (touchPointers.size < 2) {
+        globeDragging = false;
+        pinchZoomedOut = false;
+      }
       if (touchPointers.size === 0) multiTouchGesture = false;
     }
     if (!cancelled && !pointerMoved && !endedMultiTouchGesture && event.button === 0
@@ -281,13 +277,8 @@ export function createInputController(options: InputControllerOptions) {
   };
 
   const keyDown = (event: KeyboardEvent) => {
-    if (event.key !== "Escape" || options.isGlobeTransitioning()) return;
-    if (options.getCameraLocked()) options.clearLandmarkSelection();
-    else if (isSanDiegoView(options.getActiveView())) {
-      const parent = getParentMapView(options.getActiveView());
-      if (parent === "globe") options.enterGlobeFromCity();
-      else if (parent) options.switchView(parent);
-    }
+    if (event.key !== "Escape" || event.repeat || options.isGlobeTransitioning()) return;
+    if (options.getCameraLocked() || isSanDiegoView(options.getActiveView())) options.zoomOutOneLevel();
   };
   const wheel = (event: WheelEvent) => {
     const units = options.isFreeCameraEnabled() ? event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? element.clientHeight : 1 : 1;

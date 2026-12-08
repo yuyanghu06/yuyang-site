@@ -18,3 +18,13 @@ This folder contains append-only records for individual work passes. It has no d
 - [Verify the integrated main build in Chrome](2026-12-07_15-01-11-554362-tester-verify-integrated-main-in-chrome.md) documents cold and warm San Diego motion, retry, and the Manhattan smoke test.
 - [Accept the main release candidate](2026-12-07_15-01-30-247610-evaluator-accept-main-zoom-release.md) documents the independent review of exact source and browser evidence.
 - [Prepare the verified main publication](2026-12-07_15-01-30-276204-orchestrator-prepare-main-publication.md) documents the accepted release scope and Git deployment target.
+- [Verify the San Diego zoom fix on the public site](2026-12-07_15-03-25-667633-orchestrator-verify-live-main-zoom.md) documents the confirmed main push and live browser check.
+- [Plan one shared camera path for both cities](2026-12-08_14-43-39-680454-planner-plan-one-shared-camera-path.md) documents the two verified delay paths and outward-level rules.
+- [Send wheel and pinch through the shared outward action](2026-12-08_14-45-00-137976-coder-share-input-zoom-out.md) documents input behavior and the one-step pinch check.
+- [Share camera setup and pending close-up handling](2026-12-08_14-49-25-190931-coder-share-camera-and-pending-view.md) documents the common camera code and rollback scenery.
+- [Check the camera and outward steps in both cities](2026-12-08_14-49-25-223707-tester-verify-both-cities-first-build.md) documents real pin, held download, wheel, pinch, retry, and landmark evidence.
+- [Check sibling rollback and both city returns on the final build](2026-12-08_14-51-55-630481-tester-verify-corrected-sibling-and-city-returns.md) documents final held-file timing, wheel input and scenery during the return.
+- [Accept shared zoom and one-level return](2026-12-08_14-51-55-660830-evaluator-accept-shared-city-zoom.md) documents independent code, browser, and scenery review.
+- [Complete browser computer-control QA](2026-12-08_14-51-55-689731-orchestrator-complete-computer-control-qa.md) documents the final real clicks, scrolls and local delivery state.
+- [Plan the shared zoom push to main](2026-12-08_15-43-26-354219-planner-plan-shared-zoom-production-push.md) documents the exact release scope and verified starting commit.
+- [Accept the staged shared zoom release](2026-12-08_15-44-03-294801-evaluator-accept-staged-shared-zoom-release.md) documents the independent staged-source and release-scope check.

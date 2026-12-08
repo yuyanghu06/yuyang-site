@@ -59,7 +59,7 @@
   letter-spacing: 0.08em;
 }
 
-.washington-study__district-error {
+.washington-study__view-error {
   position: absolute;
   z-index: 3;
   bottom: max(2.75rem, calc(1rem + env(safe-area-inset-bottom)));
