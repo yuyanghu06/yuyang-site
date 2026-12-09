@@ -1,5 +1,11 @@
 # Milestone tasks
 
+## Epoch-102 chat release
+
+- [x] Verify all authored pages and the generated reply use the existing break rules and controls.
+- [x] Check private model loading, fallback to Astra, and the production build.
+- [ ] Verify the main push and the live website reply.
+
 - [x] Reproduce the San Diego zoom delay and agree on what the camera should do during loading.
 - [x] Start the zoom on the overview and preserve detail readiness, camera framing, and cancellation.
 - [x] Check all three pins, slow loads, landmark selection, and existing cancellation in Chrome.

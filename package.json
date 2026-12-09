@@ -29,10 +29,12 @@
     "data:san-diego-overview": "node scripts/map-data/build-san-diego-overview.mjs"
   },
   "dependencies": {
+    "@huggingface/tokenizers": "0.2.0",
     "@pinecone-database/pinecone": "^8.2.0",
     "@pixiv/three-vrm": "^3.5.3",
     "d3-geo": "^3.1.1",
     "next": "^16.3.0",
+    "onnxruntime-web": "1.31.1",
     "openai": "^7.5.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",

@@ -54,7 +54,7 @@ The shared guide offers New York and San Diego from the same tour flow. The broa
 - `agent-composer.tsx` owns the shared fullscreen/inline composer, plus picker, attachment preparation state, previews/file cards and visitor attachment rendering.
 - `agent-images.ts` normalizes browser images, reads bounded file payloads and bounds recent multimodal request history while preserving the displayed transcript.
 
-- `agent-chat.tsx` owns the globe city choice, settled New York neighborhood choice, authored tours, caption actions, and streamed agent conversation. San Diego tour completion offers only New York and Globe, alongside the inline Reply composer.
+- `agent-chat.tsx` owns the globe city choice, settled New York neighborhood choice, authored tours, caption actions, and streamed agent conversation. Generated replies and authored dialogue share the same page breaks, reveal and Next button. The renderer makes links clickable after the caption is complete. San Diego tour completion offers only New York and Globe, alongside the inline Reply composer.
 - `agent-status.tsx` renders animated pending-response labels.
 - `tour-destination-choices.tsx` renders the separate city and New York neighborhood menus with one inline Reply action; `agent-chat.tsx` owns their navigation and fade timing.
 - `avatar-call.tsx` owns the guide's dock, expanded call shell, and audio controls.

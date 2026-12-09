@@ -10,6 +10,8 @@ Use these records only when historical context is needed; do not load the entire
 
 ## Files
 
+- [2026-12-09_18-26-55-epoch-102-shared-dialogue-release.md](2026-12-09_18-26-55-epoch-102-shared-dialogue-release.md) records the shared-renderer checks for the epoch-102 chat release.
+
 - `2026-12-04_14-41-55-revert-website-style-rewriter.md` records the request and bounded plan to restore the previous website replies.
 
 - `2026-12-04_14-37-31-verify-live-style-rewriter.md` records the live Railway, Vercel, public API, and browser checks.

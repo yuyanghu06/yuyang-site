@@ -1,5 +1,13 @@
 # Current project milestone
 
+## Epoch-102 chat release
+
+The epoch-102 chat rewriter uses the same dialogue renderer, character break rules, and Next buttons as the tour scripts. All 56 authored pages across 20 scripts match main exactly. Bobst still starts with its original 94-character caption. Chrome displayed a real rewritten reply in three pages with the exact GitHub link and Done on the last page.
+
+Vercel runs the rewrite at 0.1 with files fetched from the site’s existing authenticated Railway service. Git stores the code only. If loading or rewriting fails, the site uses the Astra draft.
+
+[Plan the release without changing caption breaks](history/2026-12-09_18-26-55-588620-planner-plan-main-caption-release.md) · [Prepare the chat rewriter for main](history/2026-12-09_18-26-55-588621-coder-port-epoch-102-to-main.md) · [Check generated and authored dialogue pages](history/2026-12-09_18-26-55-588622-tester-check-captions-before-main.md) · [Accept the epoch-102 release candidate](history/2026-12-09_18-26-55-588623-evaluator-accept-epoch-102-main-candidate.md)
+
 ## Shared camera zoom across both cities
 
 New York still waits for all neighborhood scenery before starting the camera move. San Diego already moves first. During a pending San Diego close-up, zoom-out uses the city overview as its starting level and can skip straight to the globe.

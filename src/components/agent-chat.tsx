@@ -13,6 +13,7 @@ import {
   type MapDestination,
   type MapViewSettledDetail,
 } from "@/agent/contracts/types";
+import { findReplyLinks, mapReplyLinks } from "@/agent/contracts/reply-links";
 import {
   cityChoiceDialogue,
   introDialogue,
@@ -24,7 +25,7 @@ import {
 } from "./dialogue";
 import { getCaptionScrollBounds } from "./dialogue/caption-scroll";
 import { getNextUnvisitedSanDiegoStop, getPreviousTourStop, getSanDiegoStop, isSanDiegoTourPhase, LANDMARK_DIALOGUES, SAN_DIEGO_STOPS, type IntroPhase } from "./dialogue/tour-stops";
-import { DIALOGUE_LINK_PATTERN, splitCaptionText } from "./dialogue/caption-text";
+import { splitCaptionText } from "./dialogue/caption-text";
 import { startCaptionReveal, type CaptionRevealHandle } from "./caption-reveal";
 import { AnimatedAgentStatus } from "./agent-status";
 import { AgentComposer, AgentUserMessage, useAgentAttachments } from "./agent-composer";
@@ -42,18 +43,18 @@ const INTRO_GREETING = introDialogue.replace("{{age}}", String(getYuyangAge()));
 const STREAM_BLIP_INTERVAL_MS = 58;
 const DOCKED_CAPTION_FADE_MS = 180;
 
-const renderDialogueContent = (content: string) => {
+const renderDialogueContent = (content: string, revealing: boolean) => {
+  if (revealing) return content;
   const rendered: ReactNode[] = [];
   let cursor = 0;
-  for (const match of content.matchAll(DIALOGUE_LINK_PATTERN)) {
-    const matchIndex = match.index ?? 0;
-    if (matchIndex > cursor) rendered.push(content.slice(cursor, matchIndex));
+  for (const link of findReplyLinks(content)) {
+    if (link.start > cursor) rendered.push(content.slice(cursor, link.start));
     rendered.push(
-      <a key={`${matchIndex}-${match[2]}`} href={match[2]} target="_blank" rel="noopener noreferrer">
-        {match[1]}
+      <a key={link.start} href={link.href} target="_blank" rel="noopener noreferrer">
+        {link.label}
       </a>,
     );
-    cursor = matchIndex + match[0].length;
+    cursor = link.end;
   }
   if (cursor < content.length) rendered.push(content.slice(cursor));
   return rendered;
@@ -156,7 +157,7 @@ export default function AgentChat({ currentView, expanded, dockedCaptionVisible,
 
   const streamScript = useCallback((content: string, onComplete: () => void, preserveQueuedSegments = false) => {
     const [visibleContent = "", ...remainingSegments] = splitCaptionText(content);
-    const streamingContent = visibleContent.replace(DIALOGUE_LINK_PATTERN, "$1");
+    const streamingContent = mapReplyLinks(visibleContent, (link) => link.label);
     if (preserveQueuedSegments) {
       shownScriptSegmentsRef.current.push(visibleContent);
       setScriptSegmentIndex((current) => current + 1);
@@ -797,7 +798,7 @@ export default function AgentChat({ currentView, expanded, dockedCaptionVisible,
               </span>
             </div>
             <span className="agent-chat__caption">
-              {message.content ? renderDialogueContent(message.content) : (pending && index === assistantMessages.length - 1 ? (
+              {message.content ? renderDialogueContent(message.content, captionStreaming && index === assistantMessages.length - 1) : (pending && index === assistantMessages.length - 1 ? (
                 <AnimatedAgentStatus status={agentStatus} />
               ) : "…")}
             </span>

@@ -5,7 +5,10 @@ import { AGENT_TOOLS, parseAgentCommand, parseMemorySearch, resolveHyperlink, se
 import type { AgentCommand, AgentMessage, AgentStreamEvent, MapDestination } from "../contracts/types";
 import { getAgentFileDataUrl, getAgentFileKind, getAgentFileText } from "../contracts/files";
 import { CAMERA_VIEWS } from "../context/camera-views";
+import { rewriteProsePreservingLinks } from "../contracts/reply-links";
+import { loadPortfolioRewriter } from "./private-rewriter";
 
+const DEFAULT_DRAFT_MODEL = "gpt-6-astra";
 const INSTRUCTIONS = readFileSync(new URL("../context/base-prompt.md", import.meta.url), "utf8").trim();
 
 function recentConversationContext(messages: AgentMessage[]) {
@@ -33,9 +36,16 @@ export async function* streamAgent(messages: AgentMessage[], currentView: MapDes
   if (!latest || (!latest.content && !latest.images?.length && !latest.files?.length)) throw new Error("A user message is required.");
   const attachmentCount = messages.reduce((total, message) => total + (message.images?.length ?? 0) + (message.files?.length ?? 0), 0);
   const requestLogId = crypto.randomUUID();
+  yield { type: "status", status: "thinking" };
+  const model = process.env.OPENAI_AGENT_MODEL?.trim() || DEFAULT_DRAFT_MODEL;
+  const rewriter = await loadPortfolioRewriter();
+  const draftModelName = model === DEFAULT_DRAFT_MODEL ? "GPT-6 Astra" : model;
+  const liveModelDescription = rewriter
+    ? `Chat configuration: ${draftModelName} drafts replies. A custom encoder-decoder model with roughly 600,000 parameters rewrites the final prose in Yuyang's writing style when it can.`
+    : `Chat configuration: ${draftModelName} drafts and serves replies. Yuyang's separate roughly 600,000-parameter writing-style rewriter is unavailable in this runtime.`;
   const currentTurnDateTime = new Date().toISOString();
   const input: ResponseInputItem[] = [
-    { role: "developer", content: `Current turn date and time (UTC): ${currentTurnDateTime}\nCurrent camera view: ${currentView}\nAvailable camera views (live registry):\n${CAMERA_VIEWS.map((view) => `- ${view.id}: ${view.label}`).join("\n")}` },
+    { role: "developer", content: `${liveModelDescription}\nCurrent turn date and time (UTC): ${currentTurnDateTime}\nCurrent camera view: ${currentView}\nAvailable camera views (live registry):\n${CAMERA_VIEWS.map((view) => `- ${view.id}: ${view.label}`).join("\n")}` },
     ...messages.map((message): ResponseInputItem => {
       if (message.role !== "user" || (!message.images?.length && !message.files?.length)) return { role: message.role, content: message.content };
       const content: ResponseInputContent[] = [
@@ -57,12 +67,10 @@ export async function* streamAgent(messages: AgentMessage[], currentView: MapDes
   ];
   const commands = new Map<string, AgentCommand>();
   const openai = getOpenAIClient();
-  const model = process.env.OPENAI_AGENT_MODEL ?? "gpt-6-luna";
   let previousResponseId: string | undefined;
   let roundInput = input;
   const forceHyperlinkFirst = explicitlyRequestsApprovedLink(messages);
 
-  yield { type: "status", status: "thinking" };
   for (let round = 0; round < 10; round += 1) {
     const stream = openai.responses.stream({
       model, instructions: INSTRUCTIONS, input: roundInput, previous_response_id: previousResponseId,
@@ -85,9 +93,12 @@ export async function* streamAgent(messages: AgentMessage[], currentView: MapDes
       // model content or visitor text on any request retaining an attachment.
       ...(attachmentCount ? { attachmentCount } : { userInput: latest.content, llmOutput: response.output }),
     }));
+    // Only native calls from this Responses API round can reach a tool.
     const calls = response.output.filter((item) => item.type === "function_call");
     if (calls.length === 0) {
-      const completedText = extractFinalAnswerText(response.output);
+      const draft = extractFinalAnswerText(response.output);
+      const completedText = rewriter ? await rewriteProsePreservingLinks(draft, rewriter) : draft;
+      if (rewriter && draft.trim()) console.info("[Agent][Rewrite]", JSON.stringify({ requestId: requestLogId, changed: completedText !== draft }));
       if (completedText.trim()) yield { type: "speech_start" };
       if (completedText) yield { type: "text_delta", delta: completedText };
       yield { type: "done" };

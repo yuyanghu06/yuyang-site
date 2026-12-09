@@ -6,6 +6,11 @@ const devAllowedOrigin = process.env.NEXT_DEV_ALLOWED_ORIGIN?.trim();
 
 const nextConfig: NextConfig = {
   allowedDevOrigins: devAllowedOrigin ? [devAllowedOrigin] : [],
+  // Keep ONNX Runtime's CPU WASM loader and its file resolution on the Node server.
+  serverExternalPackages: ["onnxruntime-web"],
+  outputFileTracingIncludes: {
+    "/api/agent": ["./node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm"],
+  },
   // The map owns a long-lived imperative WebGL scene. React's development-only
   // Strict Mode remount tears down the first canvas and immediately creates a
   // second one, making large startup layers such as the rivers visibly flash.

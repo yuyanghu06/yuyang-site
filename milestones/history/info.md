@@ -5,6 +5,10 @@ This folder contains append-only records for individual work passes. It has no d
 ## Direct files
 
 - `info.md` explains this folder.
+- [Plan the release without changing caption breaks](2026-12-09_18-26-55-588620-planner-plan-main-caption-release.md) records this epoch-102 release pass.
+- [Prepare the chat rewriter for main](2026-12-09_18-26-55-588621-coder-port-epoch-102-to-main.md) records this epoch-102 release pass.
+- [Check generated and authored dialogue pages](2026-12-09_18-26-55-588622-tester-check-captions-before-main.md) records this epoch-102 release pass.
+- [Accept the epoch-102 release candidate](2026-12-09_18-26-55-588623-evaluator-accept-epoch-102-main-candidate.md) records this epoch-102 release pass.
 - [Plan immediate district camera motion](2026-12-04_16-55-26-617537-planner-plan-immediate-camera.md) documents the confirmed delay and the agreed scope.
 - [Start the zone zoom during loading](2026-12-04_16-56-40-878588-coder-start-zone-zoom-during-load.md) documents the camera change, cancellation behavior, and targeted checks.
 - [Check district zoom and cancellation in Chrome](2026-12-04_16-59-56-545772-tester-check-zone-motion-and-cancellation.md) documents the browser timing, matching scenery, and blocked retry.

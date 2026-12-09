@@ -1,12 +1,15 @@
+import { mapReplyLinks } from "@/agent/contracts/reply-links";
+
 const MAX_CAPTION_CHARACTERS = 120;
 const MIN_CAPTION_BREAK_CHARACTERS = Math.floor(MAX_CAPTION_CHARACTERS * 0.4);
-export const DIALOGUE_LINK_PATTERN = /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g;
 
 export const splitCaptionText = (content: string) => {
   const links: string[] = [];
-  const protectedContent = content.replace(DIALOGUE_LINK_PATTERN, (link) => {
-    const placeholder = `\uE000${links.length}\uE001`;
-    links.push(link);
+  let marker = "\uE000";
+  while (content.includes(marker)) marker += "_";
+  const protectedContent = mapReplyLinks(content, (link) => {
+    const placeholder = `${marker}${links.length}\uE001`;
+    links.push(link.raw);
     return placeholder;
   });
   const segments: string[] = [];
@@ -40,5 +43,6 @@ export const splitCaptionText = (content: string) => {
     }
     if (remaining) segments.push(remaining);
   }
-  return segments.map((segment) => segment.replace(/\uE000(\d+)\uE001/g, (_, index: string) => links[Number(index)]));
+  const placeholders = new RegExp(`${marker}(\\d+)\uE001`, "g");
+  return segments.map((segment) => segment.replace(placeholders, (_, index: string) => links[Number(index)]));
 };
