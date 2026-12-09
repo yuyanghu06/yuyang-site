@@ -2,6 +2,8 @@
 
 ## Epoch-102 chat release
 
+The initial Vercel build downloaded the model but could not load a missing ONNX JavaScript file. Adding the file to the route package restored inference in a test using only the files from the corrected trace. [Packaging fix](history/2026-12-09_18-33-32-203632-orchestrator-package-onnx-for-vercel.md)
+
 The epoch-102 chat rewriter uses the same dialogue renderer, character break rules, and Next buttons as the tour scripts. All 56 authored pages across 20 scripts match main exactly. Bobst still starts with its original 94-character caption. Chrome displayed a real rewritten reply in three pages with the exact GitHub link and Done on the last page.
 
 Vercel runs the rewrite at 0.1 with files fetched from the site’s existing authenticated Railway service. Git stores the code only. If loading or rewriting fails, the site uses the Astra draft.

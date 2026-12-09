@@ -29,23 +29,49 @@ type RewriteParts = (prose: string[]) => Promise<readonly string[] | null>;
 type TensorConstructor = typeof Tensor;
 type ModelFile = keyof typeof HOSTED_MODEL_FILES;
 type ReadModelFile = (name: ModelFile) => Promise<Buffer>;
+type LoadFailure = "missing_config" | "invalid_origin" | "http_status" | "download"
+  | "artifact_verification" | "local_file" | "tokenizer" | "onnx_import" | "onnx_init" | "unexpected";
 let loaded: { source: string; promise: Promise<RewriteParts | null> } | undefined;
+const reportedFailures = new Set<LoadFailure>();
+
+class ModelLoadError extends Error {
+  constructor(readonly kind: LoadFailure, readonly status?: number) {
+    super(kind);
+  }
+}
+
+function reportLoadFailure(kind: LoadFailure, status?: number) {
+  if (reportedFailures.has(kind)) return;
+  reportedFailures.add(kind);
+  console.warn("[Agent][Style model unavailable]", JSON.stringify({ kind, status }));
+}
 
 async function fetchModelFile(endpoint: string, token: string, name: ModelFile) {
-  const url = new URL(`/model/${name}`, endpoint);
+  let url: URL;
+  try {
+    url = new URL(`/model/${name}`, endpoint);
+  } catch {
+    throw new ModelLoadError("invalid_origin");
+  }
   if (url.protocol !== "https:" || url.username || url.password) {
-    throw new Error("The hosted style model requires HTTPS.");
+    throw new ModelLoadError("invalid_origin");
   }
-  const response = await fetch(url, {
-    headers: { Authorization: `Bearer ${token}` },
-    redirect: "error",
-    cache: "no-store",
-    signal: AbortSignal.timeout(8_000),
-  });
-  if (!response.ok || !response.body) {
-    await response.body?.cancel();
-    throw new Error("The hosted style model file is unavailable.");
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      headers: { Authorization: `Bearer ${token}` },
+      redirect: "error",
+      cache: "no-store",
+      signal: AbortSignal.timeout(8_000),
+    });
+  } catch {
+    throw new ModelLoadError("download");
   }
+  if (!response.ok) {
+    await response.body?.cancel().catch(() => undefined);
+    throw new ModelLoadError("http_status", response.status);
+  }
+  if (!response.body) throw new ModelLoadError("artifact_verification");
 
   const { bytes, sha256 } = HOSTED_MODEL_FILES[name];
   const file = Buffer.alloc(bytes);
@@ -56,17 +82,20 @@ async function fetchModelFile(endpoint: string, token: string, name: ModelFile) 
       const { done, value } = await reader.read();
       if (done) break;
       if (offset + value.length > bytes) {
-        await reader.cancel();
-        throw new Error("The hosted style model file exceeded its expected size.");
+        await reader.cancel().catch(() => undefined);
+        throw new ModelLoadError("artifact_verification");
       }
       file.set(value, offset);
       offset += value.length;
     }
+  } catch (error) {
+    if (error instanceof ModelLoadError) throw error;
+    throw new ModelLoadError("download");
   } finally {
     reader.releaseLock();
   }
   if (offset !== bytes || createHash("sha256").update(file).digest("hex") !== sha256) {
-    throw new Error("Unexpected hosted style model file.");
+    throw new ModelLoadError("artifact_verification");
   }
   return file;
 }
@@ -118,20 +147,26 @@ async function createRewriter(readModelFile: ReadModelFile, defaultTemperature: 
     readModelFile("decoder.onnx"),
   ]);
   if (createHash("sha256").update(tokenizerFile).digest("hex") !== TOKENIZER_SHA256) {
-    throw new Error("Unexpected style tokenizer.");
+    throw new ModelLoadError("artifact_verification");
   }
-  const tokenizer = new Tokenizer(JSON.parse(tokenizerFile.toString("utf8")), {});
-  const ort = await import("onnxruntime-web/wasm");
+  let tokenizer: Tokenizer;
+  try {
+    tokenizer = new Tokenizer(JSON.parse(tokenizerFile.toString("utf8")), {});
+  } catch {
+    throw new ModelLoadError("tokenizer");
+  }
+  const ort = await import("onnxruntime-web/wasm").catch(() => {
+    throw new ModelLoadError("onnx_import");
+  });
   ort.env.wasm.numThreads = 1;
   const options: InferenceSession.SessionOptions = { executionProviders: ["wasm"] };
-  const encoder = await ort.InferenceSession.create(new Uint8Array(encoderModel), options);
-  let decoder: InferenceSession;
-  try {
-    decoder = await ort.InferenceSession.create(new Uint8Array(decoderModel), options);
-  } catch (error) {
-    await encoder.release();
-    throw error;
-  }
+  const encoder = await ort.InferenceSession.create(new Uint8Array(encoderModel), options).catch(() => {
+    throw new ModelLoadError("onnx_init");
+  });
+  const decoder = await ort.InferenceSession.create(new Uint8Array(decoderModel), options).catch(async () => {
+    await encoder.release().catch(() => undefined);
+    throw new ModelLoadError("onnx_init");
+  });
 
   async function rewrite(input: string) {
     const ids = tokenizer.encode(input, { add_special_tokens: false }).ids;
@@ -174,17 +209,24 @@ export function loadPortfolioRewriter(): Promise<RewriteParts | null> {
   const directory = process.env.PORTFOLIO_REWRITER_DIR?.trim();
   const hostedUrl = process.env.STYLE_REWRITER_URL?.trim() ?? "";
   const hostedToken = process.env.STYLE_REWRITER_TOKEN?.trim() ?? "";
-  if (!directory && (!hostedUrl || !hostedToken)) return Promise.resolve(null);
+  if (!directory && (!hostedUrl || !hostedToken)) {
+    reportLoadFailure("missing_config");
+    return Promise.resolve(null);
+  }
 
   const source = directory ? `file:${directory}` : `remote:${hostedUrl}`;
   if (loaded?.source === source) return loaded.promise;
   const readModelFile: ReadModelFile = directory
-    ? (name) => readFile(join(directory, name))
+    ? (name) => readFile(join(directory, name)).catch(() => {
+      throw new ModelLoadError("local_file");
+    })
     : (name) => fetchModelFile(hostedUrl, hostedToken, name);
   const entry = {
     source,
-    promise: createRewriter(readModelFile, directory ? 0 : 0.1).catch(() => {
+    promise: createRewriter(readModelFile, directory ? 0 : 0.1).catch((error: unknown) => {
       if (loaded === entry) loaded = undefined;
+      if (error instanceof ModelLoadError) reportLoadFailure(error.kind, error.status);
+      else reportLoadFailure("unexpected");
       return null;
     }),
   };

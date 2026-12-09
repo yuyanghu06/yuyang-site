@@ -5,6 +5,7 @@ This folder contains append-only records for individual work passes. It has no d
 ## Direct files
 
 - `info.md` explains this folder.
+- [Package ONNX for Vercel](2026-12-09_18-33-32-203632-orchestrator-package-onnx-for-vercel.md) records the trace reproduction and fix.
 - [Plan the release without changing caption breaks](2026-12-09_18-26-55-588620-planner-plan-main-caption-release.md) records this epoch-102 release pass.
 - [Prepare the chat rewriter for main](2026-12-09_18-26-55-588621-coder-port-epoch-102-to-main.md) records this epoch-102 release pass.
 - [Check generated and authored dialogue pages](2026-12-09_18-26-55-588622-tester-check-captions-before-main.md) records this epoch-102 release pass.

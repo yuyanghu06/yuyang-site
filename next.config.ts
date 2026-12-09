@@ -9,7 +9,10 @@ const nextConfig: NextConfig = {
   // Keep ONNX Runtime's CPU WASM loader and its file resolution on the Node server.
   serverExternalPackages: ["onnxruntime-web"],
   outputFileTracingIncludes: {
-    "/api/agent": ["./node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm"],
+    "/api/agent": [
+      "./node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.mjs",
+      "./node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm",
+    ],
   },
   // The map owns a long-lived imperative WebGL scene. React's development-only
   // Strict Mode remount tears down the first canvas and immediately creates a
